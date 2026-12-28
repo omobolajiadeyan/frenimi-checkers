@@ -37,9 +37,9 @@
       --shadow: rgba(28, 41, 59, 0.16);
     }
 
-    body[data-theme="midnight"] {
-      --paper: #161f2e;
-      --ink: #e5edf7;
+    body[data-theme="midnight"][data-variant] {
+      --paper: #f3f7fb;
+      --ink: #14243a;
       --bg-spot-1: #12263f;
       --bg-spot-2: #1b3e56;
       --bg-grad-1: #0c1320;
@@ -50,11 +50,11 @@
       --board-rim-dark: #080d14;
       --board-dark: #244157;
       --board-light: #8ca8bd;
-      --accent: #2f9ec0;
+      --accent: #1c6f8c;
       --shadow: rgba(7, 10, 16, 0.5);
     }
 
-    body[data-theme="emerald"] {
+    body[data-theme="emerald"][data-variant] {
       --paper: #f2fff9;
       --ink: #153025;
       --bg-spot-1: #d5ffe8;
@@ -71,7 +71,7 @@
       --shadow: rgba(13, 38, 28, 0.26);
     }
 
-    body[data-theme="sunset"] {
+    body[data-theme="sunset"][data-variant] {
       --paper: #fff7f0;
       --ink: #3a2115;
       --bg-spot-1: #ffe8d4;
@@ -86,6 +86,13 @@
       --board-light: #e0c29e;
       --accent: #b85a1b;
       --shadow: rgba(58, 28, 18, 0.29);
+    }
+
+    body[data-theme]:not([data-theme="classic"]) {
+      background:
+        radial-gradient(circle at 10% 10%, var(--bg-spot-1) 0%, transparent 34%),
+        radial-gradient(circle at 92% 84%, var(--bg-spot-2) 0%, transparent 38%),
+        linear-gradient(145deg, var(--bg-grad-1), var(--bg-grad-2) 45%, var(--bg-grad-3));
     }
 
     body[data-variant="nigeria"] {
@@ -201,6 +208,13 @@
       font-weight: 800;
       letter-spacing: 0.04em;
       text-transform: uppercase;
+    }
+
+    .board-status {
+      width: 100%;
+      display: grid;
+      gap: 0.15rem;
+      margin-bottom: 0.3rem;
     }
 
     .hero-wallet {
@@ -485,9 +499,9 @@
     }
 
     .board-area {
-      display: flex;
-      justify-content: center;
-      align-items: flex-start;
+      display: grid;
+      justify-items: center;
+      align-content: start;
       min-width: 0;
       width: min(100%, 640px);
       overflow: visible;
@@ -1073,7 +1087,7 @@
         <p class="subtitle">Quick games. Smart AI. Clean board.</p>
         <p id="variantBadge" class="variant-badge">English Variant</p>
       </div>
-      <div id="walletTop" class="hero-wallet">Wallet: 0 coins</div>
+      <div id="walletTop" class="hero-wallet" hidden>Wallet: 0 coins</div>
     </header>
 
     <section class="layout">
@@ -1101,15 +1115,15 @@
                   <button type="button" class="variant-btn active" data-variant="english"><span class="flag">EN</span><span>English</span></button>
                   <button type="button" class="variant-btn" data-variant="russia"><span class="flag">RU</span><span>Russia</span></button>
                 </div>
-                <p id="variantNote" class="variant-note">Classic tournament style.</p>
+                <p id="variantNote" class="variant-note">Kings move one square, men capture forward only.</p>
               </div>
 
               <div class="row">
                 <label for="modeSelect">Mode</label>
                 <select id="modeSelect">
+                  <option value="ai" selected>Vs Computer</option>
                   <option value="pvp">2 Players</option>
-                  <option value="ai">Vs Computer</option>
-                  <option value="online">Online Ranked</option>
+                  <option value="online" hidden disabled>Online Ranked</option>
                 </select>
               </div>
             </div>
@@ -1150,17 +1164,17 @@
               <div class="row ai-only" id="speedRow">
                 <label for="speedSelect">AI Speed</label>
                 <select id="speedSelect">
-                  <option value="verySlow" selected>Very Slow</option>
+                  <option value="verySlow">Very Slow</option>
                   <option value="slow">Slow</option>
-                  <option value="normal">Normal</option>
+                  <option value="normal" selected>Normal</option>
                 </select>
               </div>
 
               <div class="row" id="paceRow">
                 <label for="paceSelect">Clock</label>
                 <select id="paceSelect">
-                  <option value="classic">No Clock</option>
-                  <option value="rapid120" selected>Rapid (2m)</option>
+                  <option value="classic" selected>No Clock</option>
+                  <option value="rapid120">Rapid (2m)</option>
                   <option value="standard300">Standard (5m)</option>
                 </select>
               </div>
@@ -1176,8 +1190,8 @@
               <div class="row" id="illegalMoveRow">
                 <label for="illegalMoveSelect">Illegal Move</label>
                 <select id="illegalMoveSelect">
-                  <option value="strict">Block</option>
-                  <option value="penalty" selected>Lose Turn</option>
+                  <option value="strict" selected>Block</option>
+                  <option value="penalty">Lose Turn</option>
                 </select>
               </div>
 
@@ -1219,21 +1233,16 @@
               </div>
             </div>
 
-            <div class="row">
-              <p class="group-title">Status</p>
-              <p id="status" class="status">Loading game...</p>
-              <p id="playNote" class="play-note"></p>
-            </div>
           </section>
 
           <section class="enterprise-block">
-            <p class="enterprise-title">Economy</p>
+            <p class="enterprise-title">Score &amp; Settings</p>
             <div class="row">
-              <p class="group-title">Wallet & Score</p>
+              <p class="group-title">Score</p>
               <div class="counts">
                 <div class="chip" id="redScore">Red (0)</div>
                 <div class="chip" id="blackScore">Black (0)</div>
-                <div class="chip" id="coinWallet">Coins: 0</div>
+                <div class="chip" id="coinWallet" hidden>Coins: 0</div>
               </div>
             </div>
 
@@ -1262,7 +1271,17 @@
               <input id="importDataInput" type="file" accept=".json,application/json" hidden>
             </details>
 
-            <details class="compact-group">
+            <div class="row">
+              <label for="themeSelect">Theme</label>
+              <select id="themeSelect">
+                <option value="classic">Classic</option>
+                <option value="midnight">Midnight</option>
+                <option value="emerald">Emerald</option>
+                <option value="sunset">Sunset</option>
+              </select>
+            </div>
+
+            <details id="shopGroup" class="compact-group" hidden>
               <summary>Shop</summary>
               <div class="button-row">
                 <button id="buyRemoveAdsBtn" type="button">Remove Ads</button>
@@ -1276,14 +1295,8 @@
                 <button id="buyHintPackBtn" type="button" class="secondary">Hint +10</button>
                 <button id="buyUndoPackBtn" type="button" class="secondary">Undo +5</button>
               </div>
-              <div class="button-row">
+              <div class="button-row single">
                 <button id="watchRewardBtn" type="button" class="secondary">Watch Ad</button>
-                <select id="themeSelect">
-                  <option value="classic">Classic (Free)</option>
-                  <option value="midnight">Midnight (Premium)</option>
-                  <option value="emerald">Emerald (Premium)</option>
-                  <option value="sunset">Sunset (Premium)</option>
-                </select>
               </div>
               <p id="storeStatus" class="store-note">Store not initialized yet.</p>
             </details>
@@ -1307,6 +1320,10 @@
       </aside>
 
       <div class="board-area">
+        <div class="board-status" role="status" aria-live="polite">
+          <p id="status" class="status">Loading game...</p>
+          <p id="playNote" class="play-note"></p>
+        </div>
         <div class="board-shell">
           <div id="clockGrid" class="clock-grid" hidden>
             <div id="redClock" class="clock-chip red">Red 02:00</div>
@@ -1395,37 +1412,32 @@
     };
     const ONLINE_POLL_MS = 2500;
 
-    const PIECE_WEIGHT = {
-      man: 100,
-      king: 175
-    };
-
     const AI_LEVELS = {
       easy: {
         depth: 2,
-        thinkMs: 2800,
-        stepMs: 1450,
+        thinkMs: 700,
+        stepMs: 650,
         mistakeChance: 0.45,
         topPool: 4
       },
       soft: {
         depth: 4,
-        thinkMs: 2400,
-        stepMs: 1300,
+        thinkMs: 800,
+        stepMs: 650,
         mistakeChance: 0.18,
         topPool: 3
       },
       hard: {
         depth: 6,
-        thinkMs: 2100,
-        stepMs: 1150,
+        thinkMs: 800,
+        stepMs: 600,
         mistakeChance: 0.0,
         topPool: 1
       },
       expert: {
         depth: 7,
-        thinkMs: 2400,
-        stepMs: 1000,
+        thinkMs: 800,
+        stepMs: 600,
         mistakeChance: 0.0,
         topPool: 1
       }
@@ -1433,12 +1445,12 @@
 
     const AI_SPEEDS = {
       verySlow: {
-        thinkFactor: 1.3,
-        stepFactor: 1.45
+        thinkFactor: 3,
+        stepFactor: 2.2
       },
       slow: {
-        thinkFactor: 1.1,
-        stepFactor: 1.2
+        thinkFactor: 1.8,
+        stepFactor: 1.5
       },
       normal: {
         thinkFactor: 1.0,
@@ -1482,27 +1494,27 @@
       nigeria: {
         label: "Nigeria",
         badge: "Nigeria Variant",
-        note: "Flying kings. Men can capture backward."
+        note: "Flying kings, and men can capture backward."
       },
       african: {
         label: "African",
         badge: "African Variant",
-        note: "Flying kings. Men can capture backward."
+        note: "Flying kings, and men can capture backward."
       },
       usa: {
         label: "USA",
         badge: "USA Variant",
-        note: "Short kings. Men capture forward only."
+        note: "Same rules as English: kings move one square, men capture forward only."
       },
       english: {
         label: "English",
         badge: "English Variant",
-        note: "Short kings. Men capture forward only."
+        note: "Kings move one square, men capture forward only."
       },
       russia: {
         label: "Russia",
         badge: "Russia Variant",
-        note: "Flying kings. Men can capture backward."
+        note: "Flying kings, and men can capture backward."
       }
     };
 
@@ -1512,15 +1524,15 @@
       selected: null,
       forcedPiece: null,
       gameOver: false,
-      mode: "pvp",
+      mode: "ai",
       aiColor: BLACK,
       humanColor: RED,
       aiLevel: "soft",
-      aiSpeed: "verySlow",
-      timeControl: "rapid120",
+      aiSpeed: "normal",
+      timeControl: "classic",
       rules: {
         forcedCaptures: true,
-        illegalMovePolicy: "penalty",
+        illegalMovePolicy: "strict",
         allowMenBackwardCapture: false,
         flyingKings: false
       },
@@ -1637,6 +1649,7 @@
     const clockGridEl = document.getElementById("clockGrid");
     const redClockEl = document.getElementById("redClock");
     const blackClockEl = document.getElementById("blackClock");
+    const shopGroupEl = document.getElementById("shopGroup");
     const walletTopEl = document.getElementById("walletTop");
 
     const redNameInput = document.getElementById("redNameInput");
@@ -1699,7 +1712,7 @@
     const closeModalBtn = document.getElementById("closeModalBtn");
     const installBtn = document.getElementById("installBtn");
     const playNoteEl = document.getElementById("playNote");
-    const Core = window.CheckersCore || null;
+    const Core = window.CheckersCore;
     let rewardedListenerBound = false;
 
     function idx(row, col) {
@@ -1708,10 +1721,6 @@
 
     function rc(index) {
       return { row: Math.floor(index / SIZE), col: index % SIZE };
-    }
-
-    function inBounds(row, col) {
-      return row >= 0 && row < SIZE && col >= 0 && col < SIZE;
     }
 
     function isDark(row, col) {
@@ -1728,11 +1737,6 @@
 
     function opposite(turn) {
       return turn === RED ? BLACK : RED;
-    }
-
-    function directions(piece) {
-      if (isKing(piece)) return [-1, 1];
-      return owner(piece) === RED ? [-1] : [1];
     }
 
     function coord(index) {
@@ -1761,7 +1765,7 @@
 
     function canUseTheme(themeId) {
       const theme = THEMES[themeId] || THEMES.classic;
-      return !theme.premium || hasOfflinePremiumEntitlement();
+      return !theme.premium || !isNativePlatform() || hasOfflinePremiumEntitlement();
     }
 
     function applyTheme(themeId, shouldPersist = true) {
@@ -1793,7 +1797,9 @@
       if (variantNote) variantNote.textContent = variant.note;
       if (!variantPicker) return;
       variantPicker.querySelectorAll("button[data-variant]").forEach((button) => {
-        button.classList.toggle("active", button.dataset.variant === state.variant);
+        const active = button.dataset.variant === state.variant;
+        button.classList.toggle("active", active);
+        button.setAttribute("aria-pressed", String(active));
       });
     }
 
@@ -1804,7 +1810,7 @@
     }
 
     function buildMultiplayerSyncState() {
-      if (Core && typeof Core.createSyncState === "function") {
+      if (typeof Core.createSyncState === "function") {
         return Core.createSyncState({
           board: state.board,
           turn: state.turn,
@@ -1825,7 +1831,7 @@
     }
 
     function getTimeControlProfile() {
-      return TIME_CONTROLS[state.timeControl] || TIME_CONTROLS.rapid120;
+      return TIME_CONTROLS[state.timeControl] || TIME_CONTROLS.classic;
     }
 
     function formatClock(ms) {
@@ -1847,10 +1853,6 @@
       state.rules.flyingKings = state.variant === "russia" || state.variant === "nigeria" || state.variant === "african";
     }
 
-    function canUseCoreEngine() {
-      return !state.rules.allowMenBackwardCapture && !state.rules.flyingKings;
-    }
-
     function defaultOnlineApiBase() {
       const host = window.location.hostname || "127.0.0.1";
       const sameOrigin = `${window.location.origin}/api/checkers`;
@@ -1859,6 +1861,38 @@
         return "http://127.0.0.1:4000/api/checkers";
       }
       return sameOrigin;
+    }
+
+    function setOnlineAvailable(available) {
+      const option = modeSelect.querySelector('option[value="online"]');
+      option.hidden = !available;
+      option.disabled = !available;
+    }
+
+    // Static hosting has no game server, so ranked play is offered only when
+    // the configured server answers its health check.
+    async function detectOnlineServer() {
+      if (state.mode === "online") setOnlineAvailable(true);
+      const usesDefault = state.online.apiBase === defaultOnlineApiBase();
+      const staticHost = window.location.protocol === "file:" || window.location.hostname.endsWith(".github.io");
+      let available = false;
+      if (!(usesDefault && staticHost)) {
+        try {
+          const response = await fetch(state.online.apiBase.replace(/\/checkers$/, "/health"), { cache: "no-store" });
+          available = response.ok && (await response.json()).service === "frenimi-checkers";
+        } catch (_err) {
+          available = false;
+        }
+      }
+      if (!available && usesDefault && staticHost && state.mode === "online") {
+        modeSelect.value = "ai";
+        state.mode = "ai";
+        clearOnlineMatchContext();
+        applyModeSettings();
+        maybeAssignComputerName();
+        resetGame();
+      }
+      setOnlineAvailable(available || state.mode === "online");
     }
 
     function normalizeOnlineApiBase(value) {
@@ -2150,7 +2184,7 @@
 
       state.playerNames.red = match.players && match.players.red ? match.players.red.name : state.playerNames.red;
       state.playerNames.black = match.players && match.players.black ? match.players.black.name : state.playerNames.black;
-      state.board = Array.isArray(match.board) && match.board.length === SIZE * SIZE ? match.board.slice() : createBoard();
+      state.board = Array.isArray(match.board) && match.board.length === SIZE * SIZE ? match.board.slice() : Core.createBoard();
       state.turn = match.turn === BLACK ? BLACK : RED;
       state.forcedPiece = Number.isInteger(match.forcedPiece) ? match.forcedPiece : null;
       state.moveLog = Array.isArray(match.moveLog) ? match.moveLog.slice() : [];
@@ -2461,11 +2495,15 @@
     }
 
     function maybeAssignComputerName() {
-      if (state.mode !== "ai") return;
-      const key = state.aiColor === RED ? "red" : "black";
-      const current = state.playerNames[key];
-      if (!String(current || "").trim()) {
-        state.playerNames[key] = "Computer";
+      const defaults = { red: "Red Player", black: "Black Player" };
+      for (const key of ["red", "black"]) {
+        const current = String(state.playerNames[key] || "").trim();
+        const isComputer = state.mode === "ai" && key === (state.aiColor === RED ? "red" : "black");
+        if (isComputer && (!current || current === defaults[key])) {
+          state.playerNames[key] = "Computer";
+        } else if (!isComputer && current === "Computer") {
+          state.playerNames[key] = defaults[key];
+        }
       }
     }
 
@@ -2590,46 +2628,24 @@
     }
 
     function chooseBestActionForTurn(turn, depth) {
-      if (
-        canUseCoreEngine() &&
-        Core &&
-        typeof Core.generateActions === "function" &&
-        typeof Core.minimaxAlphaBeta === "function"
-      ) {
-        const actions = Core.generateActions(state.board, turn, {
-          enforceCaptureRule: state.rules.forcedCaptures
-        });
-        if (actions.length === 0) return null;
-        let best = null;
-        let bestScore = -Infinity;
-        const cache = new Map();
-
-        for (const action of actions) {
-          const out = Core.minimaxAlphaBeta(
-            action.boardAfter,
-            opposite(turn),
-            Math.max(1, depth - 1),
-            -Infinity,
-            Infinity,
-            turn,
-            { enforceCaptureRule: state.rules.forcedCaptures },
-            cache
-          );
-          if (out.score > bestScore) {
-            bestScore = out.score;
-            best = action;
-          }
-        }
-        return best;
-      }
-
-      const actions = generateActions(state.board, turn);
-      if (actions.length === 0) return null;
+      const actions = Core.generateActions(state.board, turn, {
+        ...searchOptions(),
+        forcedPiece: state.forcedPiece
+      });
+      const cache = new Map();
       let best = null;
       let bestScore = -Infinity;
-
       for (const action of actions) {
-        const out = minimax(action.boardAfter, opposite(turn), depth - 1, -Infinity, Infinity, turn);
+        const out = Core.minimaxAlphaBeta(
+          action.boardAfter,
+          opposite(turn),
+          Math.max(1, depth - 1),
+          bestScore,
+          Infinity,
+          turn,
+          searchOptions(),
+          cache
+        );
         if (out.score > bestScore) {
           bestScore = out.score;
           best = action;
@@ -2649,7 +2665,9 @@
         return;
       }
       if (!consumeHintCredit()) {
-        statusEl.textContent = "No hints available. Watch a rewarded ad for more hints.";
+        statusEl.textContent = isNativePlatform()
+          ? "No hints available. Watch a rewarded ad for more hints."
+          : "No hints left in this game.";
         return;
       }
 
@@ -2711,7 +2729,7 @@
       sideSelect.value = Math.random() < 0.5 ? "red" : "black";
       const roll = Math.random();
       depthSelect.value = roll < 0.2 ? "easy" : roll < 0.8 ? "soft" : "hard";
-      speedSelect.value = "slow";
+      speedSelect.value = "normal";
       paceSelect.value = "rapid120";
       captureRuleSelect.value = "forced";
 
@@ -2802,7 +2820,7 @@
 
     function renderMatchRewardUI() {
       if (!gameOverRewardTextEl || !doubleCoinsBtn) return;
-      if (state.mode === "online" || state.matchReward.baseCoins <= 0) {
+      if (!isNativePlatform() || state.mode === "online" || state.matchReward.baseCoins <= 0) {
         gameOverRewardTextEl.hidden = true;
         doubleCoinsBtn.hidden = true;
         return;
@@ -2879,6 +2897,9 @@
 
     function updateStoreUI() {
       const native = isNativePlatform();
+      shopGroupEl.hidden = !native;
+      walletTopEl.hidden = !native;
+      coinWalletEl.hidden = !native;
       const adsRemoved = hasNoAdsEntitlement();
       const offlinePremium = hasOfflinePremiumEntitlement();
       const rcReady = state.monetization.storeReady;
@@ -3239,15 +3260,15 @@
       state.humanColor = snapshot.humanColor === BLACK ? BLACK : RED;
       state.aiColor = opposite(state.humanColor);
       state.aiLevel = AI_LEVELS[snapshot.aiLevel] ? snapshot.aiLevel : "soft";
-      state.aiSpeed = AI_SPEEDS[snapshot.aiSpeed] ? snapshot.aiSpeed : "verySlow";
-      state.timeControl = TIME_CONTROLS[snapshot.timeControl] ? snapshot.timeControl : "rapid120";
+      state.aiSpeed = AI_SPEEDS[snapshot.aiSpeed] ? snapshot.aiSpeed : "normal";
+      state.timeControl = TIME_CONTROLS[snapshot.timeControl] ? snapshot.timeControl : "classic";
       state.theme = THEMES[snapshot.theme] ? snapshot.theme : "classic";
       state.variant = normalizeVariant(snapshot.variant);
       state.rules.forcedCaptures = snapshot.rules && snapshot.rules.forcedCaptures === false ? false : true;
       state.rules.illegalMovePolicy = snapshot.rules && snapshot.rules.illegalMovePolicy === "penalty" ? "penalty" : "strict";
       state.rules.allowMenBackwardCapture = snapshot.rules && snapshot.rules.allowMenBackwardCapture === true
         ? true
-        : state.variant === "russia";
+        : state.variant === "russia" || state.variant === "nigeria" || state.variant === "african";
       state.rules.flyingKings = snapshot.rules && snapshot.rules.flyingKings === true
         ? true
         : state.variant === "russia" || state.variant === "nigeria" || state.variant === "african";
@@ -3655,264 +3676,18 @@
       return { row: SIZE - 1 - vRow, col: SIZE - 1 - vCol };
     }
 
-    function maybePromote(piece, destination) {
-      const row = rc(destination).row;
-      if (piece === "r" && row === 0) return "R";
-      if (piece === "b" && row === SIZE - 1) return "B";
-      return piece;
+    // All rules and move search live in assets/js/checkers-core.js. These
+    // helpers only pass in the rules of the game being played.
+    function activeRules() {
+      return state.mode !== "online" && state.rules.flyingKings ? Core.RULES.flying : Core.RULES.english;
     }
 
-    function createBoard() {
-      const board = Array(SIZE * SIZE).fill(null);
-      for (let row = 0; row < SIZE; row++) {
-        for (let col = 0; col < SIZE; col++) {
-          if (!isDark(row, col)) continue;
-          if (row <= 2) board[idx(row, col)] = "b";
-          if (row >= 5) board[idx(row, col)] = "r";
-        }
-      }
-      return board;
+    function searchOptions() {
+      return { enforceCaptureRule: state.rules.forcedCaptures, rules: activeRules() };
     }
 
-    function getMovesForPiece(board, from, turn, forceCapture) {
-      const piece = board[from];
-      if (!piece || owner(piece) !== turn) return [];
-
-      const fromRC = rc(from);
-      if (isKing(piece) && state.rules.flyingKings) {
-        const longMoves = [];
-        for (const dr of [-1, 1]) {
-          for (const dc of [-1, 1]) {
-            let row = fromRC.row + dr;
-            let col = fromRC.col + dc;
-            let captured = null;
-            while (inBounds(row, col)) {
-              const step = idx(row, col);
-              const occupant = board[step];
-
-              if (!captured) {
-                if (!occupant) {
-                  if (!forceCapture) longMoves.push({ from, to: step, capture: null });
-                } else if (owner(occupant) === turn) {
-                  break;
-                } else {
-                  captured = step;
-                }
-              } else {
-                if (occupant) break;
-                longMoves.push({ from, to: step, capture: captured });
-              }
-
-              row += dr;
-              col += dc;
-            }
-          }
-        }
-        return forceCapture ? longMoves.filter((m) => m.capture !== null) : longMoves;
-      }
-
-      const dirs = directions(piece);
-      const captureDirs = isKing(piece) || state.rules.allowMenBackwardCapture ? [-1, 1] : dirs;
-      const moves = [];
-
-      for (const dr of captureDirs) {
-        for (const dc of [-1, 1]) {
-          const row1 = fromRC.row + dr;
-          const col1 = fromRC.col + dc;
-          if (!inBounds(row1, col1)) continue;
-
-          const step1 = idx(row1, col1);
-          const piece1 = board[step1];
-
-          if (!forceCapture && !piece1 && dirs.includes(dr)) {
-            moves.push({ from, to: step1, capture: null });
-          }
-
-          if (piece1 && owner(piece1) !== turn) {
-            const row2 = fromRC.row + dr * 2;
-            const col2 = fromRC.col + dc * 2;
-            if (!inBounds(row2, col2)) continue;
-            const step2 = idx(row2, col2);
-            if (!board[step2]) {
-              moves.push({ from, to: step2, capture: step1 });
-            }
-          }
-        }
-      }
-
-      return forceCapture ? moves.filter((m) => m.capture !== null) : moves;
-    }
-
-    function getLegalAtomicMoves(board, turn, forcedPiece = null, enforceCaptureRule = state.rules.forcedCaptures) {
-      const all = [];
-      let hasCapture = false;
-
-      for (let i = 0; i < board.length; i++) {
-        const piece = board[i];
-        if (!piece || owner(piece) !== turn) continue;
-        if (forcedPiece !== null && i !== forcedPiece) continue;
-        const pieceMoves = getMovesForPiece(board, i, turn, false);
-        if (pieceMoves.some((m) => m.capture !== null)) hasCapture = true;
-        all.push(...pieceMoves);
-      }
-
-      if (hasCapture && enforceCaptureRule) return all.filter((m) => m.capture !== null);
-      return all;
-    }
-
-    function applyAtomicMoveOnBoard(board, move) {
-      const moving = board[move.from];
-      board[move.from] = null;
-      const promotedPiece = maybePromote(moving, move.to);
-      board[move.to] = promotedPiece;
-      if (move.capture !== null) board[move.capture] = null;
-      return {
-        movedPiece: moving,
-        promotedPiece,
-        promoted: moving !== promotedPiece
-      };
-    }
-
-    function countPieces(board) {
-      const counts = {
-        red: 0,
-        black: 0,
-        redKings: 0,
-        blackKings: 0
-      };
-
-      for (const piece of board) {
-        if (!piece) continue;
-        if (owner(piece) === RED) {
-          counts.red++;
-          if (isKing(piece)) counts.redKings++;
-        } else {
-          counts.black++;
-          if (isKing(piece)) counts.blackKings++;
-        }
-      }
-      return counts;
-    }
-
-    function captureSequences(board, turn, fromIndex, prefix) {
-      const captures = getMovesForPiece(board, fromIndex, turn, true);
-      if (captures.length === 0) {
-        return [{ sequence: prefix, boardAfter: board }];
-      }
-
-      const variants = [];
-      for (const move of captures) {
-        const b2 = board.slice();
-        applyAtomicMoveOnBoard(b2, move);
-        variants.push(...captureSequences(b2, turn, move.to, [...prefix, move]));
-      }
-      return variants;
-    }
-
-    function generateActions(board, turn) {
-      const legal = getLegalAtomicMoves(board, turn, null);
-      if (legal.length === 0) return [];
-
-      const captureMode = legal[0].capture !== null;
-      const actions = [];
-
-      if (!captureMode) {
-        for (const move of legal) {
-          const nextBoard = board.slice();
-          applyAtomicMoveOnBoard(nextBoard, move);
-          actions.push({ sequence: [move], boardAfter: nextBoard });
-        }
-        return actions;
-      }
-
-      for (const move of legal) {
-        const b1 = board.slice();
-        applyAtomicMoveOnBoard(b1, move);
-        actions.push(...captureSequences(b1, turn, move.to, [move]));
-      }
-      return actions;
-    }
-
-    function getWinner(board, turn) {
-      const counts = countPieces(board);
-      if (counts.red === 0) return BLACK;
-      if (counts.black === 0) return RED;
-      const moves = generateActions(board, turn);
-      if (moves.length === 0) return opposite(turn);
-      return null;
-    }
-
-    function evaluate(board, aiColor) {
-      let score = 0;
-      for (let i = 0; i < board.length; i++) {
-        const piece = board[i];
-        if (!piece) continue;
-        const o = owner(piece);
-        const s = o === aiColor ? 1 : -1;
-        const r = rc(i).row;
-        const c = rc(i).col;
-
-        if (isKing(piece)) {
-          score += s * PIECE_WEIGHT.king;
-        } else {
-          score += s * PIECE_WEIGHT.man;
-          const advance = o === RED ? SIZE - 1 - r : r;
-          score += s * advance * 2;
-        }
-
-        if (r >= 2 && r <= 5 && c >= 2 && c <= 5) {
-          score += s * 6;
-        }
-      }
-
-      const aiMoves = getLegalAtomicMoves(board, aiColor, null).length;
-      const enemy = opposite(aiColor);
-      const enemyMoves = getLegalAtomicMoves(board, enemy, null).length;
-      score += (aiMoves - enemyMoves) * 3;
-
-      return score;
-    }
-
-    function minimax(board, turn, depth, alpha, beta, aiColor) {
-      const winner = getWinner(board, turn);
-      if (winner) {
-        if (winner === aiColor) return { score: 100000 + depth };
-        return { score: -100000 - depth };
-      }
-
-      if (depth === 0) {
-        return { score: evaluate(board, aiColor) };
-      }
-
-      const actions = generateActions(board, turn);
-      const maximizing = turn === aiColor;
-      let bestAction = null;
-
-      if (maximizing) {
-        let bestScore = -Infinity;
-        for (const action of actions) {
-          const out = minimax(action.boardAfter, opposite(turn), depth - 1, alpha, beta, aiColor);
-          if (out.score > bestScore) {
-            bestScore = out.score;
-            bestAction = action;
-          }
-          alpha = Math.max(alpha, bestScore);
-          if (beta <= alpha) break;
-        }
-        return { score: bestScore, action: bestAction };
-      }
-
-      let bestScore = Infinity;
-      for (const action of actions) {
-        const out = minimax(action.boardAfter, opposite(turn), depth - 1, alpha, beta, aiColor);
-        if (out.score < bestScore) {
-          bestScore = out.score;
-          bestAction = action;
-        }
-        beta = Math.min(beta, bestScore);
-        if (beta <= alpha) break;
-      }
-      return { score: bestScore, action: bestAction };
+    function getLegalAtomicMoves(board, turn, forcedPiece = null) {
+      return Core.getLegalAtomicMoves(board, turn, forcedPiece, state.rules.forcedCaptures, activeRules());
     }
 
     function getAIProfile() {
@@ -3920,40 +3695,18 @@
     }
 
     function getAISpeedProfile() {
-      return AI_SPEEDS[state.aiSpeed] || AI_SPEEDS.verySlow;
+      return AI_SPEEDS[state.aiSpeed] || AI_SPEEDS.normal;
     }
 
     function chooseAIAction() {
-      if (canUseCoreEngine() && Core && typeof Core.chooseAction === "function") {
-        return Core.chooseAction({
-          board: state.board,
-          turn: state.turn,
-          aiColor: state.aiColor,
-          level: state.aiLevel,
-          enforceCaptureRule: state.rules.forcedCaptures
-        });
-      }
-
-      const actions = generateActions(state.board, state.turn);
-      if (actions.length === 0) return null;
-      if (actions.length === 1) return actions[0];
-
-      const profile = getAIProfile();
-      const scored = actions.map((action) => {
-        const out = minimax(action.boardAfter, opposite(state.turn), profile.depth - 1, -Infinity, Infinity, state.aiColor);
-        return { action, score: out.score };
+      return Core.chooseAction({
+        board: state.board,
+        turn: state.turn,
+        aiColor: state.aiColor,
+        level: state.aiLevel,
+        forcedPiece: state.forcedPiece,
+        ...searchOptions()
       });
-      scored.sort((a, b) => b.score - a.score);
-
-      if (profile.mistakeChance > 0 && Math.random() < profile.mistakeChance) {
-        const pool = scored.slice(1, Math.min(scored.length, profile.topPool + 2));
-        if (pool.length > 0) {
-          return pool[Math.floor(Math.random() * pool.length)].action;
-        }
-      }
-
-      const top = scored.slice(0, Math.min(profile.topPool, scored.length));
-      return top[Math.floor(Math.random() * top.length)].action;
     }
 
     function snapshotState() {
@@ -4019,7 +3772,7 @@
         state.clocks.armed = true;
         appendAuditEvent("clock_started", { by: owner(movingPiece) });
       }
-      const outcome = applyAtomicMoveOnBoard(state.board, move);
+      const outcome = Core.applyAtomicMoveOnBoard(state.board, move);
       const madeProgress = move.capture !== null || outcome.promoted;
       state.sinceProgress = madeProgress ? 0 : state.sinceProgress + 1;
       state.lastMove = { from: move.from, to: move.to };
@@ -4035,7 +3788,9 @@
       state.selected = move.to;
 
       if (move.capture !== null && state.rules.forcedCaptures) {
-        const continueCaps = getMovesForPiece(state.board, move.to, state.turn, true);
+        const continueCaps = Core.getContinuationCaptures(
+          state.board, move, state.turn, outcome.promoted, activeRules()
+        );
         if (continueCaps.length > 0) {
           state.forcedPiece = move.to;
           if (timedMatch && state.clocks.armed) {
@@ -4207,7 +3962,7 @@
 
       restoreSnapshot(state.history.pop());
 
-      if (state.mode === "ai" && state.turn === state.aiColor && state.history.length > 0) {
+      while (state.mode === "ai" && state.turn === state.aiColor && state.history.length > 0) {
         restoreSnapshot(state.history.pop());
       }
 
@@ -4223,7 +3978,7 @@
     }
 
     function updateStatusAndCounts() {
-      const counts = countPieces(state.board);
+      const counts = Core.countPieces(state.board);
       redCountEl.textContent = `${sideName(RED)} pieces: ${counts.red} (Kings: ${counts.redKings})`;
       blackCountEl.textContent = `${sideName(BLACK)} pieces: ${counts.black} (Kings: ${counts.blackKings})`;
 
@@ -4280,7 +4035,7 @@
       }
 
       const timeoutLoser = state.timeoutLoser;
-      const winner = timeoutLoser ? opposite(timeoutLoser) : getWinner(state.board, state.turn);
+      const winner = timeoutLoser ? opposite(timeoutLoser) : Core.getWinner(state.board, state.turn, searchOptions());
       const drawReason = winner ? null : getDrawReason();
       state.gameOver = winner !== null || drawReason !== null;
       const defaultClockNote = "Clock starts after first legal move.";
@@ -4516,7 +4271,7 @@
       hideGameOverModal();
       applyModeSettings();
       applyRuleSettings();
-      state.board = createBoard();
+      state.board = Core.createBoard();
       state.turn = RED;
       state.selected = null;
       state.forcedPiece = null;
@@ -4630,13 +4385,7 @@
       applyVariant(nextVariant);
       captureRuleSelect.value = "forced";
       resetGame();
-      const hasFlyingKings = nextVariant === "russia" || nextVariant === "nigeria" || nextVariant === "african";
-      const menBackward = nextVariant === "russia";
-      setPlayNote(
-        hasFlyingKings
-          ? (menBackward ? "Variant loaded: flying kings + backward man captures." : "Variant loaded: flying kings enabled.")
-          : "Variant loaded: short kings."
-      );
+      setPlayNote(`${VARIANTS[nextVariant].label}: ${VARIANTS[nextVariant].note}`);
       render();
     });
 
@@ -4726,7 +4475,7 @@
         const payload = JSON.parse(text);
         importEnterpriseData(payload);
       } catch (err) {
-        alert("Import failed. Please select a valid enterprise JSON export.");
+        alert("Import failed. Please choose a file exported from this game.");
       } finally {
         importDataInput.value = "";
       }
@@ -4785,22 +4534,22 @@
         resultReason: ""
       };
       state.rules.forcedCaptures = true;
-      state.rules.illegalMovePolicy = "penalty";
+      state.rules.illegalMovePolicy = "strict";
       state.rules.allowMenBackwardCapture = false;
       state.rules.flyingKings = false;
-      state.timeControl = "rapid120";
+      state.timeControl = "classic";
       state.hintsRemaining = FREE_HINTS_PER_GAME;
       state.hintMove = null;
       state.timeoutLoser = null;
       state.flip = false;
       state.variant = "english";
-      modeSelect.value = "pvp";
+      modeSelect.value = "ai";
       sideSelect.value = "red";
       depthSelect.value = "soft";
-      speedSelect.value = "verySlow";
-      paceSelect.value = "rapid120";
+      speedSelect.value = "normal";
+      paceSelect.value = "classic";
       captureRuleSelect.value = "forced";
-      illegalMoveSelect.value = "penalty";
+      illegalMoveSelect.value = "strict";
       state.mode = modeSelect.value;
       state.aiLevel = depthSelect.value;
       state.aiSpeed = speedSelect.value;
@@ -4808,6 +4557,7 @@
       applyVariant(state.variant, false);
       applyModeSettings();
       applyRuleSettings();
+      maybeAssignComputerName();
       syncNameInputs();
       closeOnlineSocket();
       stopOnlinePolling();
@@ -4877,6 +4627,7 @@
       resetGame();
     }
     initializeMonetization();
+    detectOnlineServer();
     resumeOnlineSession().then(async () => {
       if (
         state.mode === "online" &&

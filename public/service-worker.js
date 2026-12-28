@@ -1,4 +1,4 @@
-const CACHE_NAME = "frenimi-checkers-v1";
+const CACHE_NAME = "frenimi-checkers-v2";
 const APP_ASSETS = [
   "./",
   "./index.html",
@@ -27,15 +27,23 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(event.request.url);
   if (url.origin !== self.location.origin || url.pathname.startsWith("/api/")) return;
 
-  event.respondWith(
-    caches.match(event.request).then((cached) => {
-      const network = fetch(event.request).then((response) => {
-        if (response.ok) {
-          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, response.clone()));
-        }
-        return response;
-      });
-      return cached || network;
-    })
-  );
+  event.respondWith(respond(event));
 });
+
+async function respond(event) {
+  const cache = await caches.open(CACHE_NAME);
+  const fromNetwork = fetch(event.request).then(async (response) => {
+    // Copy the body before anything else can read it.
+    if (response.ok) await cache.put(event.request, response.clone());
+    return response;
+  });
+
+  // The page and its rules engine must come from the same release, so both are
+  // loaded fresh whenever the network answers. Icons may come from the cache.
+  const needsFresh = event.request.mode === "navigate" || event.request.destination === "script";
+  const cached = await cache.match(event.request, { ignoreSearch: event.request.mode === "navigate" });
+  if (!cached) return fromNetwork;
+  if (needsFresh) return fromNetwork.catch(() => cached);
+  event.waitUntil(fromNetwork.catch(() => undefined));
+  return cached;
+}
