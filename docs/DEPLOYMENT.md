@@ -8,7 +8,7 @@ cannot be deployed as a GitHub Pages static site.
 
 The repository includes `render.yaml` for a production web service with:
 
-- Node.js 20.19
+- Node.js 22.23.1
 - HTTPS and WSS at the Render edge
 - `/api/health` health checks
 - a persistent disk for `data/checkers.sqlite`

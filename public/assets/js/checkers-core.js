@@ -15,6 +15,19 @@
     expert: { depth: 7, mistakeChance: 0.0, topPool: 1 },
   };
 
+  // Two rule styles cover every variant the game offers.
+  // english: kings move one square, men capture forward, crowning ends the turn.
+  // flying:  kings slide any distance, men may capture backward, and a man
+  //          crowned during a capture carries on jumping as a king.
+  const RULES = {
+    english: { flyingKings: false, menCaptureBackward: false, crowningEndsTurn: true },
+    flying: { flyingKings: true, menCaptureBackward: true, crowningEndsTurn: false },
+  };
+
+  function resolveRules(rules) {
+    return rules || RULES.english;
+  }
+
   function idx(row, col) {
     return row * SIZE + col;
   }
@@ -67,32 +80,64 @@
     return board;
   }
 
-  function getMovesForPiece(board, from, turn, forceCapture) {
+  function getFlyingKingMoves(board, from, turn) {
+    const start = rc(from);
+    const moves = [];
+    for (const dr of [-1, 1]) {
+      for (const dc of [-1, 1]) {
+        let row = start.row + dr;
+        let col = start.col + dc;
+        let captured = null;
+        while (inBounds(row, col)) {
+          const step = idx(row, col);
+          const occupant = board[step];
+          if (occupant) {
+            if (captured !== null || owner(occupant) === turn) break;
+            captured = step;
+          } else {
+            moves.push({ from, to: step, capture: captured });
+          }
+          row += dr;
+          col += dc;
+        }
+      }
+    }
+    return moves;
+  }
+
+  function getMovesForPiece(board, from, turn, forceCapture, rules) {
     const piece = board[from];
     if (!piece || owner(piece) !== turn) return [];
-    const fromRC = rc(from);
-    const dirs = directions(piece);
-    const moves = [];
+    const { flyingKings, menCaptureBackward } = resolveRules(rules);
+    let moves = [];
 
-    for (const dr of dirs) {
-      for (const dc of [-1, 1]) {
-        const row1 = fromRC.row + dr;
-        const col1 = fromRC.col + dc;
-        if (!inBounds(row1, col1)) continue;
+    if (isKing(piece) && flyingKings) {
+      moves = getFlyingKingMoves(board, from, turn);
+    } else {
+      const fromRC = rc(from);
+      const dirs = directions(piece);
+      const captureDirs = menCaptureBackward ? [-1, 1] : dirs;
 
-        const step1 = idx(row1, col1);
-        const piece1 = board[step1];
-        if (!forceCapture && !piece1) {
-          moves.push({ from, to: step1, capture: null });
-        }
+      for (const dr of captureDirs) {
+        for (const dc of [-1, 1]) {
+          const row1 = fromRC.row + dr;
+          const col1 = fromRC.col + dc;
+          if (!inBounds(row1, col1)) continue;
 
-        if (piece1 && owner(piece1) !== turn) {
-          const row2 = fromRC.row + dr * 2;
-          const col2 = fromRC.col + dc * 2;
-          if (!inBounds(row2, col2)) continue;
-          const step2 = idx(row2, col2);
-          if (!board[step2]) {
-            moves.push({ from, to: step2, capture: step1 });
+          const step1 = idx(row1, col1);
+          const piece1 = board[step1];
+          if (!forceCapture && !piece1 && dirs.includes(dr)) {
+            moves.push({ from, to: step1, capture: null });
+          }
+
+          if (piece1 && owner(piece1) !== turn) {
+            const row2 = fromRC.row + dr * 2;
+            const col2 = fromRC.col + dc * 2;
+            if (!inBounds(row2, col2)) continue;
+            const step2 = idx(row2, col2);
+            if (!board[step2]) {
+              moves.push({ from, to: step2, capture: step1 });
+            }
           }
         }
       }
@@ -101,7 +146,7 @@
     return forceCapture ? moves.filter((move) => move.capture !== null) : moves;
   }
 
-  function getLegalAtomicMoves(board, turn, forcedPiece = null, enforceCaptureRule = true) {
+  function getLegalAtomicMoves(board, turn, forcedPiece = null, enforceCaptureRule = true, rules) {
     const all = [];
     let hasCapture = false;
 
@@ -110,7 +155,7 @@
       if (!piece || owner(piece) !== turn) continue;
       if (forcedPiece !== null && i !== forcedPiece) continue;
 
-      const pieceMoves = getMovesForPiece(board, i, turn, false);
+      const pieceMoves = getMovesForPiece(board, i, turn, false, rules);
       if (pieceMoves.some((move) => move.capture !== null)) hasCapture = true;
       all.push(...pieceMoves);
     }
@@ -132,8 +177,15 @@
     };
   }
 
-  function captureSequences(board, turn, fromIndex, prefix) {
-    const captures = getMovesForPiece(board, fromIndex, turn, true);
+  // The jumps the piece that just moved must still make this turn.
+  function getContinuationCaptures(board, move, turn, promoted, rules) {
+    if (move.capture === null) return [];
+    if (promoted && resolveRules(rules).crowningEndsTurn) return [];
+    return getMovesForPiece(board, move.to, turn, true, rules);
+  }
+
+  function captureSequences(board, turn, fromIndex, prefix, rules) {
+    const captures = getMovesForPiece(board, fromIndex, turn, true, rules);
     if (captures.length === 0) {
       return [{ sequence: prefix, boardAfter: board }];
     }
@@ -142,10 +194,10 @@
     for (const move of captures) {
       const b2 = board.slice();
       const outcome = applyAtomicMoveOnBoard(b2, move);
-      if (outcome.promoted) {
+      if (outcome.promoted && resolveRules(rules).crowningEndsTurn) {
         variants.push({ sequence: [...prefix, move], boardAfter: b2 });
       } else {
-        variants.push(...captureSequences(b2, turn, move.to, [...prefix, move]));
+        variants.push(...captureSequences(b2, turn, move.to, [...prefix, move], rules));
       }
     }
     return variants;
@@ -155,7 +207,8 @@
     const forcedPiece = options.forcedPiece === undefined ? null : options.forcedPiece;
     const enforceCaptureRule =
       options.enforceCaptureRule === undefined ? true : Boolean(options.enforceCaptureRule);
-    const legal = getLegalAtomicMoves(board, turn, forcedPiece, enforceCaptureRule);
+    const rules = resolveRules(options.rules);
+    const legal = getLegalAtomicMoves(board, turn, forcedPiece, enforceCaptureRule, rules);
     if (legal.length === 0) return [];
 
     const captureMode = legal.some((move) => move.capture !== null) && enforceCaptureRule;
@@ -173,10 +226,10 @@
     for (const move of legal) {
       const b1 = board.slice();
       const outcome = applyAtomicMoveOnBoard(b1, move);
-      if (outcome.promoted) {
+      if (outcome.promoted && resolveRules(rules).crowningEndsTurn) {
         actions.push({ sequence: [move], boardAfter: b1 });
       } else {
-        actions.push(...captureSequences(b1, turn, move.to, [move]));
+        actions.push(...captureSequences(b1, turn, move.to, [move], rules));
       }
     }
     return actions;
@@ -209,7 +262,7 @@
     const counts = countPieces(board);
     if (counts.red === 0) return BLACK;
     if (counts.black === 0) return RED;
-    const legal = getLegalAtomicMoves(board, turn, null, enforceCaptureRule);
+    const legal = getLegalAtomicMoves(board, turn, null, enforceCaptureRule, options.rules);
     if (legal.length === 0) return opposite(turn);
     return null;
   }
@@ -239,8 +292,8 @@
     }
 
     const enemy = opposite(aiColor);
-    const aiMoves = getLegalAtomicMoves(board, aiColor, null, enforceCaptureRule).length;
-    const enemyMoves = getLegalAtomicMoves(board, enemy, null, enforceCaptureRule).length;
+    const aiMoves = getLegalAtomicMoves(board, aiColor, null, enforceCaptureRule, options.rules).length;
+    const enemyMoves = getLegalAtomicMoves(board, enemy, null, enforceCaptureRule, options.rules).length;
     score += (aiMoves - enemyMoves) * 3;
     return score;
   }
@@ -265,116 +318,106 @@
     return board.map((cell) => cell || ".").join("");
   }
 
+  // Cached scores carry a bound type. A search cut short by alpha-beta only
+  // proves "at least" or "at most", so such a score is reused only when it is
+  // still enough to decide the current window.
   function minimaxAlphaBeta(board, turn, depth, alpha, beta, aiColor, options = {}, cache = null) {
     const enforceCaptureRule =
       options.enforceCaptureRule === undefined ? true : Boolean(options.enforceCaptureRule);
-    const cacheKey = cache ? `${turn}|${depth}|${boardHash(board)}|${enforceCaptureRule ? 1 : 0}` : "";
-    if (cache && cache.has(cacheKey)) {
-      return cache.get(cacheKey);
+    const searchOptions = { enforceCaptureRule, rules: resolveRules(options.rules) };
+    const cacheKey = cache ? `${turn}|${depth}|${boardHash(board)}` : "";
+    const cached = cache ? cache.get(cacheKey) : undefined;
+    if (cached) {
+      if (cached.bound === "exact") return cached.result;
+      if (cached.bound === "lower" && cached.result.score >= beta) return cached.result;
+      if (cached.bound === "upper" && cached.result.score <= alpha) return cached.result;
     }
 
-    const winner = getWinner(board, turn, { enforceCaptureRule });
+    const remember = (result, bound) => {
+      if (cache) cache.set(cacheKey, { result, bound });
+      return result;
+    };
+
+    const winner = getWinner(board, turn, searchOptions);
     if (winner) {
-      const result = winner === aiColor ? { score: 100000 + depth } : { score: -100000 - depth };
-      if (cache) cache.set(cacheKey, result);
-      return result;
+      return remember({ score: winner === aiColor ? 100000 + depth : -100000 - depth }, "exact");
     }
-
     if (depth === 0) {
-      const result = { score: evaluate(board, aiColor, { enforceCaptureRule }) };
-      if (cache) cache.set(cacheKey, result);
-      return result;
+      return remember({ score: evaluate(board, aiColor, searchOptions) }, "exact");
     }
 
-    const actions = orderActions(generateActions(board, turn, { enforceCaptureRule }), turn);
+    const actions = orderActions(generateActions(board, turn, searchOptions), turn);
     const maximizing = turn === aiColor;
+    let low = alpha;
+    let high = beta;
     let bestAction = null;
-    let cut = false;
+    let bestScore = maximizing ? -Infinity : Infinity;
 
-    if (maximizing) {
-      let bestScore = -Infinity;
-      for (const action of actions) {
-        const out = minimaxAlphaBeta(
-          action.boardAfter,
-          opposite(turn),
-          depth - 1,
-          alpha,
-          beta,
-          aiColor,
-          { enforceCaptureRule },
-          cache
-        );
-        if (out.score > bestScore) {
-          bestScore = out.score;
-          bestAction = action;
-        }
-        alpha = Math.max(alpha, bestScore);
-        if (beta <= alpha) {
-          cut = true;
-          break;
-        }
-      }
-      const result = { score: bestScore, action: bestAction };
-      if (cache && !cut) cache.set(cacheKey, result);
-      return result;
-    }
-
-    let bestScore = Infinity;
     for (const action of actions) {
-      const out = minimaxAlphaBeta(
+      const { score } = minimaxAlphaBeta(
         action.boardAfter,
         opposite(turn),
         depth - 1,
-        alpha,
-        beta,
+        low,
+        high,
         aiColor,
-        { enforceCaptureRule },
+        searchOptions,
         cache
       );
-      if (out.score < bestScore) {
-        bestScore = out.score;
+      if (maximizing ? score > bestScore : score < bestScore) {
+        bestScore = score;
         bestAction = action;
       }
-      beta = Math.min(beta, bestScore);
-      if (beta <= alpha) {
-        cut = true;
-        break;
-      }
+      if (maximizing) low = Math.max(low, bestScore);
+      else high = Math.min(high, bestScore);
+      if (high <= low) break;
     }
-    const result = { score: bestScore, action: bestAction };
-    if (cache && !cut) cache.set(cacheKey, result);
-    return result;
+
+    let bound = "exact";
+    if (bestScore >= beta) bound = "lower";
+    else if (bestScore <= alpha) bound = "upper";
+    return remember({ score: bestScore, action: bestAction }, bound);
   }
 
   function chooseAction(input) {
     const board = Array.isArray(input.board) ? input.board.slice() : createBoard();
     const turn = input.turn === BLACK ? BLACK : RED;
     const aiColor = input.aiColor === BLACK ? BLACK : RED;
-    const level = AI_LEVELS[input.level] ? input.level : "soft";
-    const enforceCaptureRule =
-      input.enforceCaptureRule === undefined ? true : Boolean(input.enforceCaptureRule);
-    const profile = AI_LEVELS[level];
-    const actions = generateActions(board, turn, { enforceCaptureRule });
+    const profile = AI_LEVELS[input.level] || AI_LEVELS.soft;
+    const options = {
+      enforceCaptureRule:
+        input.enforceCaptureRule === undefined ? true : Boolean(input.enforceCaptureRule),
+      rules: resolveRules(input.rules),
+    };
+    const forcedPiece = Number.isInteger(input.forcedPiece) ? input.forcedPiece : null;
+    const actions = generateActions(board, turn, { ...options, forcedPiece });
     if (actions.length === 0) return null;
     if (actions.length === 1) return actions[0];
 
     const cache = new Map();
-    const scored = actions.map((action) => {
-      const out = minimaxAlphaBeta(
-        action.boardAfter,
-        opposite(turn),
-        profile.depth - 1,
-        -Infinity,
-        Infinity,
-        aiColor,
-        { enforceCaptureRule },
-        cache
-      );
-      return { action, score: out.score };
-    });
+    const search = (action, floor) => minimaxAlphaBeta(
+      action.boardAfter, opposite(turn), profile.depth - 1, floor, Infinity, aiColor, options, cache
+    ).score;
+
+    // Strong levels only need the single best move, so later moves are searched
+    // just far enough to show whether they beat it.
+    if (profile.mistakeChance === 0 && profile.topPool === 1) {
+      let best = null;
+      let bestScore = -Infinity;
+      for (const action of orderActions(actions, turn)) {
+        const score = search(action, bestScore);
+        if (score > bestScore) {
+          bestScore = score;
+          best = action;
+        }
+      }
+      return best;
+    }
+
+    const scored = actions.map((action) => ({ action, score: search(action, -Infinity) }));
     scored.sort((a, b) => b.score - a.score);
 
-    if (profile.mistakeChance > 0 && Math.random() < profile.mistakeChance) {
+    if (Math.random() < profile.mistakeChance) {
       const pool = scored.slice(1, Math.min(scored.length, profile.topPool + 2));
       if (pool.length > 0) {
         return pool[Math.floor(Math.random() * pool.length)].action;
@@ -420,10 +463,12 @@
     RED,
     BLACK,
     AI_LEVELS,
+    RULES,
     createBoard,
     getMovesForPiece,
     getLegalAtomicMoves,
     applyAtomicMoveOnBoard,
+    getContinuationCaptures,
     generateActions,
     countPieces,
     getWinner,

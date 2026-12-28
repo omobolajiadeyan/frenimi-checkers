@@ -27,6 +27,8 @@ Report security concerns privately through [SECURITY.md](SECURITY.md).
 - American checkers rules with mandatory captures, multi-jumps, kings,
   promotion ending the turn, threefold repetition, and the 40-move
   non-progress draw rule
+- Five variants built on two rule styles: English and USA (kings move one
+  square), and Nigeria, African and Russia (flying kings, men capture backward)
 - Minimax AI with alpha-beta pruning, move ordering, and difficulty levels
 - Realtime multiplayer matchmaking and WebSocket notifications
 - SQLite-backed matches, sessions, ratings, and leaderboard
